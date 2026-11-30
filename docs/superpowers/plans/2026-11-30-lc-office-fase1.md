@@ -20,8 +20,11 @@ O leitor não conhece 3D e a cena não abre arquivo.
 
 ## Restrições globais
 
-- Java 21. O `JAVA_HOME` global desta máquina é Java 8: **toda** sessão de trabalho começa
-  apontando `JAVA_HOME` para o JDK 21 antes de rodar Maven.
+- Java 21 (Temurin 21.0.12, em `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot`). O `JAVA_HOME` global desta máquina
+  é Java 8: **toda** sessão de trabalho começa apontando `JAVA_HOME` para esse JDK 21.
+- Não existe Maven instalado nesta máquina. O build usa o **Maven Wrapper já commitado no
+  repositório** (`mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, Maven 3.9.9): todo
+  comando de build é `.\mvnw.cmd ...`, nunca `mvn ...`. Não criar nem alterar esses arquivos.
 - Nenhuma chamada de rede em tempo de execução. O app só lê disco local.
 - Acesso a `C:\Users\ruanl\.claude\projects` é **somente leitura**. Nenhum teste lê esse
   diretório: testes usam fixtures em `src/test/resources` e diretórios temporários.
@@ -133,11 +136,11 @@ no próprio teste, para que nada dependa do disco do usuário.
 - [ ] **Passo 2: Apontar o JDK 21 e baixar as dependências**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q -DskipTests compile
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q -DskipTests compile
 ```
 
-Esperado: `BUILD SUCCESS`. Se o caminho do JDK 21 for outro, descobrir com
-`Get-ChildItem 'C:\Program Files\Java'` e usar o que existir.
+Esperado: `BUILD SUCCESS`. O wrapper já está no repositório e o Maven 3.9.9 já foi
+baixado para `C:\Users\ruanl\.m2\wrapper`; não é preciso instalar nada.
 
 - [ ] **Passo 3: Baixar um móvel para o spike**
 
@@ -196,7 +199,7 @@ public final class SpikeJanela extends SimpleApplication {
 - [ ] **Passo 5: Rodar o spike**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.cena.SpikeJanela"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.cena.SpikeJanela"
 ```
 
 Esperado: janela abre, a mesa aparece, o contador de quadros no canto marca 60 ou mais.
@@ -204,7 +207,7 @@ Se a janela não abrir ou o LWJGL reclamar, trocar `<jme.version>` para `3.8.1-s
 repetir. Se ainda falhar, parar e relatar — o plano inteiro depende disto.
 
 > `exec:java` precisa do plugin. Se o Maven reclamar que não encontra `exec`, rodar
-> `mvn org.codehaus.mojo:exec-maven-plugin:3.5.0:java "-Dexec.mainClass=..."`.
+> `.\mvnw.cmd org.codehaus.mojo:exec-maven-plugin:3.5.0:java "-Dexec.mainClass=..."`.
 
 - [ ] **Passo 6: Registrar a decisão**
 
@@ -303,7 +306,7 @@ class ParserLinhaTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=ParserLinhaTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=ParserLinhaTest"
 ```
 Esperado: erro de compilação — `ParserLinha` não existe.
 
@@ -418,7 +421,7 @@ public final class ParserLinha {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=ParserLinhaTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=ParserLinhaTest"
 ```
 Esperado: 4 testes, 0 falhas.
 
@@ -531,7 +534,7 @@ class TailArquivoTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=TailArquivoTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=TailArquivoTest"
 ```
 Esperado: erro de compilação — `TailArquivo` não existe.
 
@@ -645,7 +648,7 @@ public final class TailArquivo {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=TailArquivoTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=TailArquivoTest"
 ```
 Esperado: 5 testes, 0 falhas.
 
@@ -747,7 +750,7 @@ class DescobridorSessoesTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=DescobridorSessoesTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=DescobridorSessoesTest"
 ```
 Esperado: erro de compilação.
 
@@ -878,7 +881,7 @@ public final class DescobridorSessoes {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=DescobridorSessoesTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=DescobridorSessoesTest"
 ```
 Esperado: 3 testes, 0 falhas.
 
@@ -970,7 +973,7 @@ class LeitorEscritorioTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=LeitorEscritorioTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=LeitorEscritorioTest"
 ```
 Esperado: erro de compilação.
 
@@ -1051,7 +1054,7 @@ public final class LeitorEscritorio {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=LeitorEscritorioTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=LeitorEscritorioTest"
 ```
 Esperado: 2 testes, 0 falhas.
 
@@ -1190,7 +1193,7 @@ class RegrasAtividadeTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=RegrasAtividadeTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=RegrasAtividadeTest"
 ```
 Esperado: erro de compilação.
 
@@ -1456,7 +1459,7 @@ public final class RegrasAtividade {
 - [ ] **Passo 5: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=RegrasAtividadeTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=RegrasAtividadeTest"
 ```
 Esperado: 8 testes, 0 falhas.
 
@@ -1583,7 +1586,7 @@ class MundoTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=MundoTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=MundoTest"
 ```
 Esperado: erro de compilação.
 
@@ -1745,14 +1748,14 @@ public final class Mundo {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=MundoTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=MundoTest"
 ```
 Esperado: 5 testes, 0 falhas.
 
 - [ ] **Passo 5: Rodar a suíte inteira e conferir cobertura por inspeção**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test
 ```
 Esperado: todos os testes passam. Se alguma classe de `leitor` ou `mundo` não tiver teste,
 escrever antes de seguir.
@@ -1829,7 +1832,7 @@ class CicloLeituraTest {
 - [ ] **Passo 2: Rodar e ver falhar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=CicloLeituraTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=CicloLeituraTest"
 ```
 Esperado: erro de compilação.
 
@@ -1942,7 +1945,7 @@ public final class Config {
 - [ ] **Passo 4: Rodar e ver passar**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test "-Dtest=CicloLeituraTest"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test "-Dtest=CicloLeituraTest"
 ```
 Esperado: 1 teste, 0 falhas.
 
@@ -2365,7 +2368,7 @@ public final class VisorManual {
 Rodar:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test-compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.cena.VisorManual" "-Dexec.classpathScope=test"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test-compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.cena.VisorManual" "-Dexec.classpathScope=test"
 ```
 
 Conferir com os próprios olhos: piso claro na sala ativa e escuro na ociosa, duas mesas na
@@ -2666,7 +2669,7 @@ public final class Principal {
 - [ ] **Passo 6: Rodar de verdade**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.app.Principal"
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.app.Principal"
 ```
 
 Teste de aceite, com a janela aberta:
@@ -2686,7 +2689,7 @@ e 3, e a nota de que nada é enviado para fora da máquina.
 - [ ] **Passo 8: Rodar a suíte inteira**
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; mvn -q test
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q test
 ```
 Esperado: tudo verde.
 
