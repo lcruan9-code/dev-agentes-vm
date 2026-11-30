@@ -438,6 +438,15 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Tarefa 3: Leitura incremental do arquivo (tail)
 
+> **Correção aplicada depois da revisão — não reexecute o código abaixo como está.**
+> A implementação deste passo tem um defeito crítico: quando uma linha é maior que
+> `BLOCO_MAXIMO` (4 MB), nenhum `\n` aparece no bloco lido, o offset não avança e o tail
+> trava para sempre naquele arquivo, em silêncio. Transcripts reais passam de 4 MB em
+> `tool_result` e `attachment`. A versão em `git` varre adiante em blocos até achar a
+> quebra, pula a linha e conta em `linhasIgnoradas()` se ela passar de `LINHA_MAXIMA`
+> (64 MB), valida o byte anterior ao offset para detectar troca de arquivo, e preenche o
+> buffer em laço no `doFim`. Veja `TailArquivo.java` no repositório, não este trecho.
+
 **Arquivos:**
 - Criar: `src/main/java/br/com/lcsistemas/office/leitor/TailArquivo.java`
 - Teste: `src/test/java/br/com/lcsistemas/office/leitor/TailArquivoTest.java`
