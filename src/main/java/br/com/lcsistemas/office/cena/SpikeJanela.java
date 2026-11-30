@@ -1,6 +1,7 @@
 package br.com.lcsistemas.office.cena;
 
 import com.jme3.app.SimpleApplication;
+import com.jme3.app.state.ScreenshotAppState;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.math.ColorRGBA;
@@ -22,8 +23,27 @@ public final class SpikeJanela extends SimpleApplication {
         app.start();
     }
 
+    private static final int QUADRO_CAPTURA = 120;
+    private static final int QUADRO_FIM = 180;
+
+    private ScreenshotAppState captura;
+    private int quadros;
+
+    @Override
+    public void simpleUpdate(float tpf) {
+        quadros++;
+        if (quadros == QUADRO_CAPTURA) {
+            captura.takeScreenshot();
+        } else if (quadros == QUADRO_FIM) {
+            System.out.println("QUADROS_POR_SEGUNDO=" + getTimer().getFrameRate());
+            stop();
+        }
+    }
+
     @Override
     public void simpleInitApp() {
+        captura = new ScreenshotAppState(".superpowers/sdd/", "spike-captura");
+        stateManager.attach(captura);
         assetManager.registerLoader(GlbLoader.class, "glb");
         viewPort.setBackgroundColor(new ColorRGBA(0.08f, 0.09f, 0.12f, 1f));
         flyCam.setMoveSpeed(12f);
