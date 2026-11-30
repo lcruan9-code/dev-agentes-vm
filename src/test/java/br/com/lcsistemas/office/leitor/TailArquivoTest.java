@@ -105,6 +105,43 @@ class TailArquivoTest {
 
         assertEquals(List.of("ok"), tail.lerNovasLinhas());
         assertEquals(1, tail.linhasIgnoradas());
+        assertEquals(54, tail.offset());
+    }
+
+    @Test
+    void linha_acima_do_teto_sem_quebra_final_nao_entrega_e_retoma_na_quebra() throws IOException {
+        Path arquivo = arquivoCom("w".repeat(50));
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16, 40);
+
+        assertEquals(List.of(), tail.lerNovasLinhas());
+        assertEquals(0, tail.offset());
+
+        acrescentar(arquivo, "\nseguinte\n");
+        assertEquals(List.of("seguinte"), tail.lerNovasLinhas());
+        assertEquals(1, tail.linhasIgnoradas());
+        assertEquals(60, tail.offset());
+    }
+
+    @Test
+    void descarte_e_contado_uma_vez_so_mesmo_com_varias_chamadas() throws IOException {
+        Path arquivo = arquivoCom("v".repeat(50));
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16, 40);
+
+        assertEquals(List.of(), tail.lerNovasLinhas());
+        assertEquals(List.of(), tail.lerNovasLinhas());
+        assertEquals(1, tail.linhasIgnoradas());
+
+        acrescentar(arquivo, "v".repeat(30));
+        assertEquals(List.of(), tail.lerNovasLinhas());
+        assertEquals(1, tail.linhasIgnoradas());
+    }
+
+    @Test
+    void offset_inicial_no_meio_de_linha_reinicia_do_comeco() throws IOException {
+        Path arquivo = arquivoCom("aaa\nbbb\nccc\n");
+        TailArquivo tail = new TailArquivo(arquivo, 5);
+
+        assertEquals(List.of("aaa", "bbb", "ccc"), tail.lerNovasLinhas());
     }
 
     @Test
