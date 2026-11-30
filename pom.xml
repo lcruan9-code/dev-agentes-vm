@@ -63,6 +63,9 @@
           <execution>
             <id>preparar-agente</id>
             <goals><goal>prepare-agent</goal></goals>
+            <!-- append=false: sem isto o agente SOMA a medicao as execucoes anteriores,
+                 e um build com poucos testes passa usando cobertura de rodadas antigas. -->
+            <configuration><append>false</append></configuration>
           </execution>
           <execution>
             <id>relatorio</id>
