@@ -67,6 +67,78 @@ class TailArquivoTest {
     }
 
     @Test
+    void linha_maior_que_o_bloco_sai_inteira() throws IOException {
+        String linha = "x".repeat(40);
+        Path arquivo = arquivoCom(linha + "\n");
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16);
+
+        assertEquals(List.of(linha), tail.lerNovasLinhas());
+        assertEquals(41, tail.offset());
+    }
+
+    @Test
+    void duas_linhas_com_a_primeira_maior_que_o_bloco() throws IOException {
+        String grande = "g".repeat(50);
+        Path arquivo = arquivoCom(grande + "\nok\n");
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16);
+
+        assertEquals(List.of(grande, "ok"), tail.lerNovasLinhas());
+    }
+
+    @Test
+    void linha_gigante_sem_quebra_final_espera_a_quebra() throws IOException {
+        String linha = "z".repeat(40);
+        Path arquivo = arquivoCom(linha);
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16);
+
+        assertEquals(List.of(), tail.lerNovasLinhas());
+        assertEquals(0, tail.offset());
+
+        acrescentar(arquivo, "\n");
+        assertEquals(List.of(linha), tail.lerNovasLinhas());
+    }
+
+    @Test
+    void linha_acima_do_teto_e_pulada_sem_travar() throws IOException {
+        Path arquivo = arquivoCom("y".repeat(50) + "\nok\n");
+        TailArquivo tail = new TailArquivo(arquivo, 0, 16, 40);
+
+        assertEquals(List.of("ok"), tail.lerNovasLinhas());
+        assertEquals(1, tail.linhasIgnoradas());
+    }
+
+    @Test
+    void arquivo_substituido_por_outro_do_mesmo_tamanho_le_do_inicio() throws IOException {
+        Path arquivo = arquivoCom("a\nb\n");
+        TailArquivo tail = new TailArquivo(arquivo, 0);
+        tail.lerNovasLinhas();
+
+        Files.writeString(arquivo, "xxxx\nyyyy\n", UTF_8);
+
+        assertEquals(List.of("xxxx", "yyyy"), tail.lerNovasLinhas());
+    }
+
+    @Test
+    void do_fim_com_negativo_lanca_excecao() throws IOException {
+        Path arquivo = arquivoCom("a\n");
+        assertThrows(IllegalArgumentException.class, () -> TailArquivo.doFim(arquivo, -1));
+    }
+
+    @Test
+    void bloco_nao_positivo_lanca_excecao() throws IOException {
+        Path arquivo = arquivoCom("a\n");
+        assertThrows(IllegalArgumentException.class, () -> new TailArquivo(arquivo, 0, 0));
+    }
+
+    @Test
+    void arquivo_inexistente_nao_lanca() throws IOException {
+        Path ausente = pasta.resolve("nao-existe.jsonl");
+
+        assertEquals(List.of(), new TailArquivo(ausente, 0).lerNovasLinhas());
+        assertEquals(0, TailArquivo.doFim(ausente, 3).offset());
+    }
+
+    @Test
     void do_fim_pega_so_as_ultimas_linhas() throws IOException {
         Path arquivo = arquivoCom("1\n2\n3\n4\n5\n");
         TailArquivo tail = TailArquivo.doFim(arquivo, 2);
