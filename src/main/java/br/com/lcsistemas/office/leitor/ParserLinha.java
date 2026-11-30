@@ -1,15 +1,23 @@
 package br.com.lcsistemas.office.leitor;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Converte uma linha de texto em EventoBruto. Linha ruim é descartada, nunca explode. */
 public final class ParserLinha {
 
     private final ObjectMapper mapper = new ObjectMapper();
+    private final AtomicLong descartadas = new AtomicLong();
+
+    /** Quantidade de linhas não vazias descartadas (JSON inválido ou que não é objeto). */
+    public long descartadas() {
+        return descartadas.get();
+    }
 
     public Optional<EventoBruto> analisar(String linha, String projeto, Origem origem, String agenteId) {
         if (linha == null || linha.isBlank()) {
@@ -17,7 +25,8 @@ public final class ParserLinha {
         }
         try {
             JsonNode no = mapper.readTree(linha);
-            if (!no.isObject()) {
+            if (no == null || !no.isObject()) {
+                descartadas.incrementAndGet();
                 return Optional.empty();
             }
             return Optional.of(new EventoBruto(
@@ -28,7 +37,8 @@ public final class ParserLinha {
                     origem,
                     agenteId,
                     no));
-        } catch (Exception e) {
+        } catch (JsonProcessingException e) {
+            descartadas.incrementAndGet();
             return Optional.empty();
         }
     }
