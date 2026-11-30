@@ -194,20 +194,22 @@ A distinção visual é obrigatória: enfeite não pode ser confundido com traba
 | Linguagem | Java 21 | jMonkeyEngine exige 17+; o `JAVA_HOME` global da máquina é Java 8, então o JDK 21 entra por sessão, como no Canhoto |
 | Build | Maven | já é o padrão dos projetos Java aqui e abre direto no NetBeans |
 | Engine | jMonkeyEngine 3.7 (`jme3-core`, `jme3-desktop`, `jme3-lwjgl3`, `jme3-plugins`) | `jme3-plugins` traz o carregador de glTF/GLB |
-| Interface | Lemur (GUI dentro do jME) | ver o spike abaixo |
+| Interface | HUD do próprio jME (`guiNode` com `Quad` + `BitmapText`) na fase 1 | sem dependência extra e sem o risco de embutir canvas; painel Swing só na fase 3, se o spike provar que o canvas funciona |
 | JSON | Jackson | já usado em outros projetos da casa |
 | Testes | JUnit 5 | padrão da casa |
 
 ### Spike obrigatório antes da fase 1
 
 Embutir o canvas do jME numa janela Swing é confiável com o backend LWJGL 2, que está
-obsoleto; com LWJGL 3 o suporte a canvas AWT é instável no Windows. **Primeira tarefa do
-plano:** provar em um protótipo descartável se o canvas LWJGL 3 funciona no Windows 11.
+obsoleto; com LWJGL 3 o suporte a canvas AWT é instável no Windows. **A fase 1 não corre
+esse risco:** abre a janela nativa do jME e desenha o painel no `guiNode`.
 
-- Funcionou: janela Swing com canvas embutido e painel lateral em Swing.
-- Não funcionou: janela nativa do jME com o painel desenhado em Lemur.
+A primeira tarefa do plano é, mesmo assim, um spike curto: provar que a janela jME 3.9
+abre no Windows 11 com JDK 21, carrega um `.glb` e sustenta 60 quadros por segundo. Se
+falhar, cair para jME 3.8.1-stable antes de qualquer outra coisa.
 
-A escolha não afeta `leitor` nem `mundo` — por isso a fronteira entre eles existe.
+A decisão sobre o canvas Swing fica para a fase 3 e não afeta `leitor` nem `mundo` — por
+isso a fronteira entre eles existe.
 
 ---
 
