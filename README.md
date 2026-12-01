@@ -45,6 +45,19 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mv
 
 `verify` roda os testes e a verificação de cobertura (mínimo 80% em `leitor` e `mundo`).
 
+## Como conferir sem olhar a tela
+
+A janela pode se autocapturar: o jME grava apenas o quadro que ele renderizou, nunca a
+area de trabalho.
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.app.Principal" "-Dlcoffice.captura=docs/capturas/" "-Dlcoffice.capturaNome=conferencia" "-Dlcoffice.capturaQuadro=900" "-Dlcoffice.capturaEncerrar=true"
+```
+
+A imagem sai em `docs/capturas/`. Foi assim que apareceram os problemas de legibilidade
+que a suíte de testes não pegava: placa de sala virando faixa gigante, balões de relatório
+antigo empilhados e markdown cru no texto — tudo com 94 testes verdes.
+
 ## O que fica para as fases 2 e 3
 
 - **Fase 2:** entrada/caminhada do subagente até a mesa, entrega de relatório no `tool_result` do `Agent` e ícone de alerta em erros `system`.

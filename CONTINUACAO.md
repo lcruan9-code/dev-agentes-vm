@@ -5,6 +5,12 @@
 > Ele contém o que não está no código: as decisões, os defeitos encontrados e por que
 > o plano original não deve ser seguido ao pé da letra em dois pontos.
 
+> **Atualização de 2026-12-01, fim do dia: a FASE 1 ESTÁ CONCLUÍDA.** As 10 tarefas foram
+> entregues, com 94 testes verdes e a janela verificada sobre os dados reais
+> (`docs/capturas/fase1-legivel1.png`). Este guia continua valendo para quem for tocar as
+> fases 2 e 3: o ambiente, as decisões e os defeitos descritos aqui não mudaram.
+> A seção 5.6 traz o que a primeira execução com dados reais ensinou.
+
 Data deste handoff: 2026-12-01. Tarefas 1 a 5 de 10 estão concluídas, revisadas e
 verificadas contra dados reais.
 
@@ -154,6 +160,28 @@ O agente do JaCoCo **acumula medição entre execuções** por padrão. Um build
 único teste passava alegando 100% de cobertura, usando dados de rodadas anteriores.
 Corrigido com `<append>false</append>` no `prepare-agent`. Provado nos dois sentidos: com
 a correção, um teste sozinho acusa 0,52 e reprova mesmo com `jacoco.exec` cheio no disco.
+
+### 5.6 O que só apareceu ao rodar com dados reais (Tarefa 10)
+
+Duas lições que valem para as fases 2 e 3:
+
+**Linha `type=user` quase nunca é a pessoa falando.** Medido: 13.216 de 14.150 linhas
+`type=user` (93%) trazem apenas blocos `tool_result` — são o retorno das ferramentas que o
+próprio agente chamou. Tratá-las como pedido novo fazia o boneco voltar a `ESPERANDO` o
+tempo todo e encher o balão com saída de comando. Hoje elas viram `PENSANDO` sem fala.
+
+**Problemas de legibilidade não aparecem em teste.** A primeira captura com transcripts
+reais mostrou placa de sala virando faixa gigante sobre as salas vizinhas (título sem
+limite de largura), seis balões de relatório antigo empilhados (todo trabalhador exibia
+balão, mesmo quem falou há horas) e markdown cru no texto. Tudo com a suíte verde.
+**Antes de dar qualquer trabalho visual por pronto, abra a janela sobre os dados reais e
+olhe a captura:**
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.app.Principal" "-Dlcoffice.captura=docs/capturas/" "-Dlcoffice.capturaNome=conferencia" "-Dlcoffice.capturaQuadro=900" "-Dlcoffice.capturaEncerrar=true"
+```
+
+A captura vem do próprio jME: grava só o quadro renderizado, nunca a área de trabalho.
 
 ### 5.5 Desvios deliberados do plano
 
