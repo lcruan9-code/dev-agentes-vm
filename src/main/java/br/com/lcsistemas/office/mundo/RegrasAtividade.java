@@ -25,11 +25,41 @@ public final class RegrasAtividade {
             return Optional.empty();
         }
         return switch (evento.tipo()) {
-            case USUARIO, FILA -> Optional.of(new Leitura(
+            case USUARIO -> doUsuario(evento);
+            case FILA -> Optional.of(new Leitura(
                     Atividade.ESPERANDO, cortar(textoDoUsuario(evento)), null, null));
             case ASSISTENTE -> doAssistente(evento);
             default -> Optional.empty();
         };
+    }
+
+    /**
+     * Nem toda linha {@code type=user} é a pessoa falando: a maioria esmagadora carrega
+     * apenas blocos {@code tool_result}, que são o retorno das ferramentas que o próprio
+     * agente chamou. Medido nos transcripts reais: 13.216 de 14.150 linhas (93%).
+     * Tratá-las como pedido novo faria o boneco voltar a ESPERANDO o tempo todo e encheria
+     * o balão com saída de comando. Essas linhas contam como o agente seguindo o trabalho,
+     * sem fala: devolvem PENSANDO e {@code falaReal} nulo, que o domínio entende como
+     * "não sobrescreva a fala atual".
+     */
+    private static Optional<Leitura> doUsuario(EventoBruto evento) {
+        if (soTemRetornoDeFerramenta(evento.payload().path("message").path("content"))) {
+            return Optional.of(new Leitura(Atividade.PENSANDO, null, null, null));
+        }
+        return Optional.of(new Leitura(
+                Atividade.ESPERANDO, cortar(textoDoUsuario(evento)), null, null));
+    }
+
+    private static boolean soTemRetornoDeFerramenta(JsonNode conteudo) {
+        if (!conteudo.isArray() || conteudo.isEmpty()) {
+            return false;
+        }
+        for (JsonNode bloco : conteudo) {
+            if (!"tool_result".equals(bloco.path("type").asText(""))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Optional<Leitura> doAssistente(EventoBruto evento) {

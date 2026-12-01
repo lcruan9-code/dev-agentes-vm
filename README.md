@@ -5,9 +5,9 @@ Cada conversa vira uma sala; cada agente trabalhando nela vira um boneco. Dá pa
 que projeto há trabalho acontecendo, o que cada agente está fazendo no momento e o que
 foi dito.
 
-A aplicação **só observa**: lê os arquivos de transcrição que o Claude Code já grava em
-disco. Não escreve nada de volta, não fala com nenhuma API, não abre porta de rede e não
-precisa de chave.
+A aplicação **só observa**: lê os arquivos de transcrição em `~/.claude/projects` em modo
+somente leitura. Não escreve nada de volta, não fala com nenhuma API, não abre porta de
+rede e não envia nenhum dado para fora da máquina.
 
 Feito em Java 21 com jMonkeyEngine. O mobiliário 3D vem do projeto
 [Hermes3D](https://github.com/iamlukethedev/Hermes3D) (MIT), cuja nomenclatura
@@ -15,31 +15,49 @@ corresponde ao Furniture Kit do [Kenney](https://kenney.nl/assets/furniture-kit)
 
 ## Situação
 
-Em construção. Fase 1 de 3, com 5 das 10 tarefas concluídas: o módulo que lê as
-transcrições está pronto e verificado contra dados reais (63 testes, 96% de cobertura).
-A janela 3D ainda não foi montada.
+Fase 1 concluída (o andar vivo): leitor incremental, domínio imutável, cena 3D com salas,
+bonecos, balões, painel lateral por clique e filtro de salas ativas pela tecla `F`.
 
-**Se você vai continuar este trabalho, leia [CONTINUACAO.md](CONTINUACAO.md) antes de
-tudo.** Ele traz o ambiente, as decisões tomadas e os defeitos que o plano original
-contém.
+**Para detalhes de arquitetura e decisões:** veja [CONTINUACAO.md](CONTINUACAO.md) e
+[docs/superpowers/specs/2026-11-30-lc-office-design.md](docs/superpowers/specs/2026-11-30-lc-office-design.md).
 
-## Rodar os testes
+## Como rodar
 
 O projeto usa o Maven Wrapper já commitado; não é preciso instalar Maven. É preciso um
 JDK 21.
+
+### Abrir o escritório 3D
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd compile exec:java "-Dexec.mainClass=br.com.lcsistemas.office.app.Principal"
+```
+
+Controles na janela:
+- **Clique esquerdo em um boneco:** abre o painel lateral com a atividade atual e os últimos 50 eventos (clicar no vazio fecha).
+- **Tecla `F`:** alterna entre mostrar todas as salas ou apenas as salas ativas (esconde as ociosas).
+- **Arrastar com o mouse / teclas WASD / rolagem:** movimenta a câmera pela cena.
+
+### Rodar os testes e cobertura
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot"; .\mvnw.cmd verify
 ```
 
-`verify` roda os testes e a verificação de cobertura.
+`verify` roda os testes e a verificação de cobertura (mínimo 80% em `leitor` e `mundo`).
+
+## O que fica para as fases 2 e 3
+
+- **Fase 2:** entrada/caminhada do subagente até a mesa, entrega de relatório no `tool_result` do `Agent` e ícone de alerta em erros `system`.
+- **Fase 3:** prédio com múltiplos andares e barra de filtro completa (andar, janela de tempo), papo de ambiente no balão cinza, quadro de produtividade (`cost-state`) e personagens humanoides CC0.
 
 ## Mapa do repositório
 
 | Caminho | O que é |
 |---|---|
 | `src/main/java/.../leitor/` | Lê os `.jsonl` de transcrição, incremental e tolerante a falha |
-| `src/main/java/.../cena/` | Código de janela e 3D (por ora só o spike) |
+| `src/main/java/.../mundo/` | Domínio imutável, regras de atividade e ciclo de leitura |
+| `src/main/java/.../cena/` | Cena 3D, bonecos, balões, HUD lateral e seleção por clique |
+| `src/main/java/.../app/` | Ponto de entrada (`Principal`) e parâmetros (`Config`) |
 | `docs/superpowers/specs/` | A spec: decisões de produto e arquitetura |
 | `docs/superpowers/plans/` | O plano de implementação, tarefa a tarefa |
 | `docs/execucao/` | Ledger e relatórios do que já foi executado |

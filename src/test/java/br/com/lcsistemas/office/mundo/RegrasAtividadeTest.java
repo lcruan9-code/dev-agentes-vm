@@ -178,6 +178,17 @@ class RegrasAtividadeTest {
     }
 
     @Test
+    void usuario_com_apenas_tool_result_vira_pensando_sem_sobrescrever_fala() {
+        String json = "{\"type\":\"user\",\"sessionId\":\"s1\",\"message\":{\"content\":["
+                + "{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"ok\"}]}}";
+
+        RegrasAtividade.Leitura leitura = RegrasAtividade.interpretar(evento(json)).orElseThrow();
+
+        assertEquals(Atividade.PENSANDO, leitura.atividade());
+        assertNull(leitura.falaReal());
+    }
+
+    @Test
     void tipo_desconhecido_e_assistente_sem_conteudo_nao_produzem_leitura() {
         assertTrue(RegrasAtividade.interpretar(
                 evento("{\"type\":\"atis-latch\",\"sessionId\":\"s1\"}")).isEmpty());
