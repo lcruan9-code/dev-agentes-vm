@@ -191,7 +191,7 @@ A distinção visual é obrigatória: enfeite não pode ser confundido com traba
 
 | Assunto | Decisão | Motivo |
 |---|---|---|
-| Linguagem | Java 21 | jMonkeyEngine exige 17+; o `JAVA_HOME` global da máquina é Java 8, então o JDK 21 entra por sessão, como no Canhoto |
+| Linguagem | Java 21 | jMonkeyEngine exige 17+; o `JAVA_HOME` global da máquina é Java 8, então o JDK 21 entra por sessão, como em outro projeto Java desta máquina |
 | Build | Maven | já é o padrão dos projetos Java aqui e abre direto no NetBeans |
 | Engine | jMonkeyEngine 3.7 (`jme3-core`, `jme3-desktop`, `jme3-lwjgl3`, `jme3-plugins`) | `jme3-plugins` traz o carregador de glTF/GLB |
 | Interface | HUD do próprio jME (`guiNode` com `Quad` + `BitmapText`) na fase 1 | sem dependência extra e sem o risco de embutir canvas; painel Swing só na fase 3, se o spike provar que o canvas funciona |

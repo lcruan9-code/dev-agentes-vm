@@ -1,0 +1,44 @@
+# LC OFFICE - fase 1 (execucao por subagente)
+
+Base: 4bfdbf6
+
+Tarefa 1: completa (commits a91d39a..d38cdd8, revisao limpa apos 2 correcoes)
+Tarefa 2: completa (commits d38cdd8..289a821, revisao limpa apos 1 correcao + fix do jacoco)
+  Menores em aberto (triar na revisao final da branch):
+  - ParserLinha: javadoc diz "nunca explode", mas RuntimeException nao-JSON agora sobe
+  - ParserLinha: guard `no == null` e codigo morto (readTree nao devolve null aqui)
+  - teste repassa_projeto_origem_e_agente: afirmacao fraca (so checa payload().isObject())
+  - teste conta_linhas_descartadas: nao prova que linha valida NAO incrementa
+  - jacoco includes por nome exato: subpacote futuro (ex. leitor.x) ficaria fora da regra
+  - regra do pacote `mundo` ainda e inerte (pacote nasce na Tarefa 6)
+Tarefa 3: completa (commits 289a821..3309066, 16 testes, leitor 94,8%)
+  Critico encontrado e corrigido: linha > bloco travava o tail para sempre (defeito do plano).
+  Menores em aberto (triar na revisao final):
+  - troca de arquivo nao e detectada se o byte em offset-1 por acaso for \n
+  - (int) tamanhoLinha estoura se linhaMaxima > Integer.MAX_VALUE (so pelo construtor de pacote)
+  - laco de preenchimento do doFim (bloco > 8192) sem teste direto
+Tarefa 4: completa (commits 3309066..6a5bd87, 12 testes, leitor 95,0%)
+  Importante corrigido: UncheckedIOException do Files.list escapava do catch e podia matar a thread.
+  Verificado contra a pasta real: 492 arquivos / 7 projetos em 52ms, sem excecao.
+  Menores em aberto (triar na revisao final):
+  - falhasAcumuladas() cresce a cada ciclo enquanto o problema durar: a UI deve mostrar "ha falhas", nao o numero
+  - caminho .jsonl que nao e arquivo regular e descartado sem contar como falha
+  - ramos reais de falha de E/S sem teste (nao ha jeito portavel de forcar no Windows)
+  - custo da varredura cresce com o historico inteiro, nao com a janela (hoje 52ms, medido)
+  DECISAO carregada para a Tarefa 8: separar cadencia (varredura a cada 2-5s, leitura a cada 500ms),
+  pois 52ms a cada 500ms seria ~10% de um nucleo o tempo todo.
+Tarefa 5: completa (commits 6a5bd87..75aec0c, 12 testes, leitor 96,3%) - MODULO leitor FECHADO
+  Importante corrigido: ordenacao global por horario embaralhava eventos do MESMO arquivo.
+  Medido nos arquivos reais: 24% dos eventos nao tem horario, e os que tem vem fora de ordem
+  (3.666 de 76.237 linhas numa sessao; ex.: 19:10:05 seguido de 19:07:45, tipo attachment).
+  Solucao: chave efetiva = maior horario visto no arquivo ate a linha + sort estavel.
+  Verificado ponta a ponta na pasta real: 2.381 eventos em 415ms na 1a coleta, 0 na 2a,
+  5 sessoes, 23 trabalhadores, nenhum evento sem sessaoId.
+  Menores em aberto (triar na revisao final):
+  - arquivo que falha ao abrir nao entra no mapa: contador sobe a cada ciclo (log sai 1x)
+  - IOException no meio de lerNovasLinhas descarta linhas ja lidas com offset ja avancado
+  - comSessao: principal usa o sessionId da linha, nao o do arquivo (divergem em sessao retomada)
+  DECISAO para a Tarefa 8: Config.ULTIMAS_LINHAS = 80 (nao 200). Com 200 a 1a coleta traz
+  ~2.400 eventos de uma vez; 80 cobre com folga o painel de 50 eventos e corta o pico de memoria.
+  DECISAO para a Tarefa 6/7: o 1o lote e hidratacao (eventos de horas atras). O Mundo ja trata
+  isso ao usar o horario do evento e marcar OCIOSO em avancarRelogio - nao mexer.

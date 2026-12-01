@@ -1543,9 +1543,9 @@ class MundoTest {
 
         mundo.aplicar(List.of(
                 principal("{\"type\":\"user\",\"sessionId\":\"s1\",\"timestamp\":\"2026-11-30T11:00:00Z\"}"),
-                principal("{\"type\":\"custom-title\",\"customTitle\":\"Migrador\",\"sessionId\":\"s1\"}")));
+                principal("{\"type\":\"custom-title\",\"customTitle\":\"Projeto A\",\"sessionId\":\"s1\"}")));
 
-        assertEquals("Migrador", mundo.retrato().andares().get(0).salas().get(0).titulo());
+        assertEquals("Projeto A", mundo.retrato().andares().get(0).salas().get(0).titulo());
     }
 
     @Test
@@ -2355,8 +2355,8 @@ public final class VisorManual {
                 .com(Atividade.LENDO, Fala.real("Read: pom.xml", agora), agora);
         Trabalhador ocioso = Trabalhador.principal(agora).comAtividade(Atividade.OCIOSO);
 
-        Sala sala1 = new Sala("s1", "Migrador: step do SIEF", agora, List.of(principal, sub));
-        Sala sala2 = new Sala("s2", "Canhoto: ajuste do gate", agora, List.of(ocioso));
+        Sala sala1 = new Sala("s1", "Projeto A: ajuste no importador", agora, List.of(principal, sub));
+        Sala sala2 = new Sala("s2", "Projeto B: correcao do fluxo", agora, List.of(ocioso));
         Predio predio = new Predio(agora, List.of(new Andar("C--PROJETOS", "C:\\PROJETOS",
                 List.of(sala1, sala2))));
 
