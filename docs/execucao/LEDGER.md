@@ -48,3 +48,7 @@ Tarefa 6: completa (17 testes, 80 no total, mundo >90% linhas)
 Tarefa 7: completa (9 testes de Mundo, 89 no total, mundo ~95% linhas)
   Defeito preventivo corrigido: ultimoEvento mantido monotonico na ordem do arquivo (horario antigo fora de ordem
   nao retrocede ultimoEvento nem marca OCIOSO prematuramente); eventos DESCONHECIDO e subagente sem id sao ignorados.
+Tarefa 8: completa (4 testes de CicloLeitura, 93 no total, leitor/mundo >90% linhas)
+  Desvios aplicados conforme decisoes: Config.ULTIMAS_LINHAS = 80; cadencias separadas em LeitorEscritorio
+  (leitura incremental a cada 500ms via Config.INTERVALO_PADRAO, descoberta a cada 3s via Config.INTERVALO_DESCOBERTA).
+  Sondas reais confirmadas: 495 arquivos em 54ms; 1a coleta 2.667 eventos em 382ms, 2a coleta 0 eventos em 52ms.
