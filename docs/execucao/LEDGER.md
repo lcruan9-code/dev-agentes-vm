@@ -52,3 +52,6 @@ Tarefa 8: completa (4 testes de CicloLeitura, 93 no total, leitor/mundo >90% lin
   Desvios aplicados conforme decisoes: Config.ULTIMAS_LINHAS = 80; cadencias separadas em LeitorEscritorio
   (leitura incremental a cada 500ms via Config.INTERVALO_PADRAO, descoberta a cada 3s via Config.INTERVALO_DESCOBERTA).
   Sondas reais confirmadas: 495 arquivos em 54ms; 1a coleta 2.667 eventos em 382ms, 2a coleta 0 eventos em 52ms.
+Tarefa 9: completa (17 modelos .glb + TERCEIROS.md + cena 3D verificada por captura em docs/capturas/fase1-sala.png)
+  Desvios/correcoes visuais na inspecao da captura: fundo do BalaoFala movido para Bucket.Opaque para eliminar
+  Z-rejection do BitmapText; quebra de linha manual no balao; grade 3x2 por sala (teto 6 estacoes) e placa a y=3.8f.
