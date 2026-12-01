@@ -45,3 +45,6 @@ Tarefa 5: completa (commits 6a5bd87..75aec0c, 12 testes, leitor 96,3%) - MODULO 
 Tarefa 6: completa (17 testes, 80 no total, mundo >90% linhas)
   Defeito preventivo corrigido na revisao: cortar() podia partir par substituto UTF-16 (emoji) no limite de 160 chars;
   construtores compactos dos records copiam listas para garantir imutabilidade.
+Tarefa 7: completa (9 testes de Mundo, 89 no total, mundo ~95% linhas)
+  Defeito preventivo corrigido: ultimoEvento mantido monotonico na ordem do arquivo (horario antigo fora de ordem
+  nao retrocede ultimoEvento nem marca OCIOSO prematuramente); eventos DESCONHECIDO e subagente sem id sao ignorados.

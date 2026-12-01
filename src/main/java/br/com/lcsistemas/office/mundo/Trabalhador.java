@@ -35,8 +35,11 @@ public record Trabalhador(
         while (novo.size() > LIMITE_HISTORICO) {
             novo.remove(0);
         }
+        Instant maisRecente = ultimoEvento != null && (em == null || ultimoEvento.isAfter(em))
+                ? ultimoEvento
+                : em;
         return new Trabalhador(id, nome, papel, novaAtividade,
-                novaFala == null ? fala : novaFala, em, List.copyOf(novo));
+                novaFala == null ? fala : novaFala, maisRecente, List.copyOf(novo));
     }
 
     public Trabalhador comAtividade(Atividade novaAtividade) {
