@@ -42,3 +42,6 @@ Tarefa 5: completa (commits 6a5bd87..75aec0c, 12 testes, leitor 96,3%) - MODULO 
   ~2.400 eventos de uma vez; 80 cobre com folga o painel de 50 eventos e corta o pico de memoria.
   DECISAO para a Tarefa 6/7: o 1o lote e hidratacao (eventos de horas atras). O Mundo ja trata
   isso ao usar o horario do evento e marcar OCIOSO em avancarRelogio - nao mexer.
+Tarefa 6: completa (17 testes, 80 no total, mundo >90% linhas)
+  Defeito preventivo corrigido na revisao: cortar() podia partir par substituto UTF-16 (emoji) no limite de 160 chars;
+  construtores compactos dos records copiam listas para garantir imutabilidade.
