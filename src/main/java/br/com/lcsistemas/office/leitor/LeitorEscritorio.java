@@ -12,12 +12,25 @@ import java.util.Map;
 
 /**
  * Orquestra a leitura: descobre os arquivos da janela, mantém um tail por arquivo
- * e devolve os eventos novos em ordem de momento.
+ * e devolve os eventos novos intercalados por momento.
+ *
+ * <p>A ordem das linhas dentro de cada arquivo é sempre preservada. Para intercalar arquivos
+ * entre si, cada evento recebe uma chave efetiva (o maior horário não nulo já visto naquele
+ * arquivo, ou {@link Instant#MIN} antes do primeiro) e a lista sai ordenada de forma estável
+ * por essa chave. O {@code momento} do evento entregue não é alterado.
  *
  * <p>Os tails nunca saem do mapa: um arquivo que some da varredura por um ciclo (falha
  * momentânea, janela) retoma de onde parou quando reaparece, sem reentregar linhas.
+ *
+ * <p><b>Uso por uma thread só:</b> a classe guarda estado mutável sem sincronização.
+ *
+ * <p><b>Primeira coleta:</b> devolve o rabo (as últimas {@code ultimasLinhas} linhas) de cada
+ * arquivo de uma vez, o que pode trazer milhares de eventos históricos. Quem consome deve usar
+ * o {@code momento} de cada evento para não tratar evento antigo como ação do momento.
  */
 public final class LeitorEscritorio {
+
+    private record Chaveado(Instant chave, EventoBruto evento) {}
 
     private final Path raiz;
     private final Duration janela;
@@ -26,37 +39,59 @@ public final class LeitorEscritorio {
     private final Map<String, TailArquivo> tails = new HashMap<>();
 
     public LeitorEscritorio(Path raiz, Duration janela, int ultimasLinhas) {
+        if (ultimasLinhas < 0) {
+            throw new IllegalArgumentException(
+                    "ultimasLinhas nao pode ser negativo: " + ultimasLinhas);
+        }
         this.raiz = raiz;
         this.janela = janela;
         this.ultimasLinhas = ultimasLinhas;
     }
 
     public List<EventoBruto> coletar(Instant agora) {
-        List<EventoBruto> novos = new ArrayList<>();
+        List<Chaveado> novos = new ArrayList<>();
         for (FonteSessao fonte : DescobridorSessoes.descobrir(raiz, janela, agora)) {
             TailArquivo tail = tails.computeIfAbsent(fonte.chave(), chave -> abrir(fonte));
             if (tail == null) {
                 continue;
             }
-            try {
-                for (String linha : tail.lerNovasLinhas()) {
-                    parser.analisar(linha, fonte.projeto(), fonte.origem(), fonte.agenteId())
-                            .map(evento -> comSessao(evento, fonte))
-                            .ifPresent(novos::add);
-                }
-            } catch (IOException e) {
-                // arquivo pode estar sendo gravado agora: tenta de novo no próximo ciclo
-            }
+            lerFonte(fonte, tail, novos);
         }
-        novos.sort(Comparator.comparing(EventoBruto::momento,
-                Comparator.nullsFirst(Comparator.naturalOrder())));
-        return List.copyOf(novos);
+        novos.sort(Comparator.comparing(Chaveado::chave));
+        List<EventoBruto> saida = new ArrayList<>(novos.size());
+        for (Chaveado c : novos) {
+            saida.add(c.evento());
+        }
+        return List.copyOf(saida);
+    }
+
+    private void lerFonte(FonteSessao fonte, TailArquivo tail, List<Chaveado> destino) {
+        Instant chave = Instant.MIN;
+        try {
+            for (String linha : tail.lerNovasLinhas()) {
+                var analisado = parser.analisar(
+                        linha, fonte.projeto(), fonte.origem(), fonte.agenteId());
+                if (analisado.isEmpty()) {
+                    continue;
+                }
+                EventoBruto evento = comSessao(analisado.get(), fonte);
+                Instant momento = evento.momento();
+                if (momento != null && momento.isAfter(chave)) {
+                    chave = momento;
+                }
+                destino.add(new Chaveado(chave, evento));
+            }
+        } catch (IOException e) {
+            // arquivo pode estar sendo gravado agora: tenta de novo no próximo ciclo
+            DescobridorSessoes.registrarFalha(fonte.arquivo(), e);
+        }
     }
 
     private TailArquivo abrir(FonteSessao fonte) {
         try {
             return TailArquivo.doFim(fonte.arquivo(), ultimasLinhas);
         } catch (IOException e) {
+            DescobridorSessoes.registrarFalha(fonte.arquivo(), e);
             return null;
         }
     }

@@ -127,4 +127,160 @@ class LeitorEscritorioTest {
         assertEquals(TipoEvento.USUARIO, eventos.get(0).tipo());
         assertEquals(TipoEvento.ASSISTENTE, eventos.get(1).tipo());
     }
+
+    private static String linha(String tipo, String sessao, String momento) {
+        String ts = momento == null ? "" : ",\"timestamp\":\"" + momento + "\"";
+        return "{\"type\":\"" + tipo + "\",\"sessionId\":\"" + sessao + "\"" + ts + "}\n";
+    }
+
+    private Path criar(String relativo, String conteudo) throws IOException {
+        Path arquivo = raiz.resolve(relativo);
+        Files.createDirectories(arquivo.getParent());
+        Files.writeString(arquivo, conteudo);
+        return arquivo;
+    }
+
+    @Test
+    void linha_sem_horario_no_meio_do_arquivo_nao_passa_a_frente_da_anterior()
+            throws IOException {
+        criar("C--PROJETOS/s1.jsonl",
+                linha("user", "s1", "2026-11-30T11:00:10Z")
+                        + linha("custom-title", "s1", null)
+                        + linha("assistant", "s1", "2026-11-30T11:00:20Z"));
+
+        List<EventoBruto> eventos = new LeitorEscritorio(raiz, Duration.ofDays(3650), 200)
+                .coletar(Instant.now());
+
+        assertEquals(List.of(TipoEvento.USUARIO, TipoEvento.TITULO, TipoEvento.ASSISTENTE),
+                eventos.stream().map(EventoBruto::tipo).toList());
+        assertNull(eventos.get(1).momento());
+    }
+
+    @Test
+    void arquivos_intercalados_preservam_a_ordem_interna_de_cada_um() throws IOException {
+        criar("C--PROJETOS/a.jsonl",
+                linha("user", "a", "2026-11-30T11:00:10Z")
+                        + linha("custom-title", "a", null)
+                        + linha("assistant", "a", "2026-11-30T11:00:30Z")
+                        + linha("agent-name", "a", null)
+                        + linha("user", "a", "2026-11-30T11:00:50Z"));
+        criar("C--PROJETOS/b.jsonl",
+                linha("user", "b", "2026-11-30T11:00:20Z")
+                        + linha("ai-title", "b", null)
+                        + linha("assistant", "b", "2026-11-30T11:00:40Z")
+                        + linha("custom-title", "b", null));
+
+        List<EventoBruto> eventos = new LeitorEscritorio(raiz, Duration.ofDays(3650), 200)
+                .coletar(Instant.now());
+
+        assertEquals(9, eventos.size());
+        List<TipoEvento> deA = eventos.stream().filter(e -> "a".equals(e.sessaoId()))
+                .map(EventoBruto::tipo).toList();
+        List<TipoEvento> deB = eventos.stream().filter(e -> "b".equals(e.sessaoId()))
+                .map(EventoBruto::tipo).toList();
+        assertEquals(List.of(TipoEvento.USUARIO, TipoEvento.TITULO, TipoEvento.ASSISTENTE,
+                TipoEvento.TITULO, TipoEvento.USUARIO), deA);
+        assertEquals(List.of(TipoEvento.USUARIO, TipoEvento.TITULO, TipoEvento.ASSISTENTE,
+                TipoEvento.TITULO), deB);
+        // e os arquivos de fato se intercalam: o primeiro de b sai antes do ultimo de a
+        assertTrue(eventos.indexOf(eventos.stream().filter(e -> "b".equals(e.sessaoId()))
+                .findFirst().get()) < 8);
+    }
+
+    @Test
+    void arquivo_que_comeca_sem_horario_entrega_essa_linha_primeiro() throws IOException {
+        criar("C--PROJETOS/s1.jsonl",
+                linha("custom-title", "s1", null)
+                        + linha("user", "s1", "2026-11-30T11:00:10Z"));
+        criar("C--PROJETOS/s2.jsonl", linha("assistant", "s2", "2026-11-30T11:00:05Z"));
+
+        List<EventoBruto> eventos = new LeitorEscritorio(raiz, Duration.ofDays(3650), 200)
+                .coletar(Instant.now());
+
+        assertEquals(TipoEvento.TITULO, eventos.get(0).tipo());
+        assertEquals(3, eventos.size());
+    }
+
+    @Test
+    void ultimasLinhas_corta_o_historico_na_primeira_coleta() throws IOException {
+        StringBuilder conteudo = new StringBuilder();
+        for (int i = 1; i <= 5; i++) {
+            conteudo.append(linha("user", "s1", "2026-11-30T11:00:0" + i + "Z"));
+        }
+        criar("C--PROJETOS/s1.jsonl", conteudo.toString());
+
+        List<EventoBruto> eventos = new LeitorEscritorio(raiz, Duration.ofDays(3650), 2)
+                .coletar(Instant.now());
+
+        assertEquals(2, eventos.size());
+        assertEquals(Instant.parse("2026-11-30T11:00:04Z"), eventos.get(0).momento());
+        assertEquals(Instant.parse("2026-11-30T11:00:05Z"), eventos.get(1).momento());
+    }
+
+    @Test
+    void ultimasLinhas_negativo_e_rejeitado_no_construtor() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> new LeitorEscritorio(raiz, Duration.ofDays(1), -1));
+        assertTrue(e.getMessage().contains("-1"));
+    }
+
+    /** Nega a leitura do arquivo (ACL no Windows, permissoes POSIX no resto). */
+    private static void negarLeitura(Path arquivo) throws IOException {
+        var acl = Files.getFileAttributeView(arquivo, java.nio.file.attribute.AclFileAttributeView.class);
+        if (acl != null) {
+            var negar = java.nio.file.attribute.AclEntry.newBuilder()
+                    .setType(java.nio.file.attribute.AclEntryType.DENY)
+                    .setPrincipal(acl.getOwner())
+                    .setPermissions(java.nio.file.attribute.AclEntryPermission.READ_DATA)
+                    .build();
+            var entradas = new java.util.ArrayList<>(acl.getAcl());
+            entradas.add(0, negar);
+            acl.setAcl(entradas);
+        } else {
+            Files.setPosixFilePermissions(arquivo, java.util.Set.of());
+        }
+    }
+
+    @Test
+    void fonte_ilegivel_nao_impede_a_entrega_dos_eventos_das_outras() throws IOException {
+        Path quebrado = criar("C--PROJETOS/quebrado.jsonl", LINHA_ASSISTENTE);
+        criar("C--PROJETOS/bom.jsonl", LINHA_USUARIO);
+        negarLeitura(quebrado);
+        try {
+            // so vale se o SO realmente impede a abertura (ex.: root ignora permissoes)
+            boolean abriu;
+            try (var ignorado = Files.newInputStream(quebrado)) {
+                abriu = true;
+            } catch (IOException esperado) {
+                abriu = false;
+            }
+            org.junit.jupiter.api.Assumptions.assumeFalse(abriu, "SO nao negou a leitura");
+
+            long antes = DescobridorSessoes.falhasAcumuladas();
+            LeitorEscritorio leitor = new LeitorEscritorio(raiz, Duration.ofDays(3650), 200);
+
+            List<EventoBruto> eventos = leitor.coletar(Instant.now());
+
+            assertEquals(1, eventos.size());
+            assertEquals(TipoEvento.USUARIO, eventos.get(0).tipo());
+            assertTrue(DescobridorSessoes.falhasAcumuladas() > antes,
+                    "a falha de abertura deve deixar rastro");
+
+            // segue isolado nos ciclos seguintes (a abertura e retentada sem derrubar a coleta)
+            Files.writeString(raiz.resolve("C--PROJETOS/bom.jsonl"), LINHA_ASSISTENTE,
+                    StandardOpenOption.APPEND);
+            assertEquals(1, leitor.coletar(Instant.now()).size());
+        } finally {
+            var acl = Files.getFileAttributeView(quebrado,
+                    java.nio.file.attribute.AclFileAttributeView.class);
+            if (acl != null) {
+                var limpas = new java.util.ArrayList<>(acl.getAcl());
+                limpas.removeIf(e -> e.type() == java.nio.file.attribute.AclEntryType.DENY);
+                acl.setAcl(limpas);
+            } else {
+                Files.setPosixFilePermissions(quebrado,
+                        java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--"));
+            }
+        }
+    }
 }
