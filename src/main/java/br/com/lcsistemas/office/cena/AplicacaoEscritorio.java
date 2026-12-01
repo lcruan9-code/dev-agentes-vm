@@ -58,8 +58,10 @@ public class AplicacaoEscritorio extends SimpleApplication {
         viewPort.setBackgroundColor(new ColorRGBA(0.06f, 0.07f, 0.10f, 1f));
         flyCam.setMoveSpeed(18f);
         flyCam.setDragToRotate(true);
-        cam.setLocation(new Vector3f(4.5f, 7.5f, 12.5f));
-        cam.lookAt(new Vector3f(3.8f, 0.5f, 1.0f), Vector3f.UNIT_Y);
+        // Enquadra o andar inteiro: 4 colunas de salas a 7,5 de distância, até 3 filas.
+        cam.setLocation(new Vector3f(11f, 17f, 26f));
+        cam.lookAt(new Vector3f(11f, 0.5f, 5f), Vector3f.UNIT_Y);
+        setDisplayStatView(false);
 
         DirectionalLight sol = new DirectionalLight();
         sol.setDirection(new Vector3f(-0.5f, -1f, -0.3f).normalizeLocal());

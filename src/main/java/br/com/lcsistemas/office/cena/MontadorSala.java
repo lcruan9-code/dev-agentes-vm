@@ -1,6 +1,7 @@
 package br.com.lcsistemas.office.cena;
 
 import br.com.lcsistemas.office.mundo.Atividade;
+import br.com.lcsistemas.office.mundo.Fala;
 import br.com.lcsistemas.office.mundo.Sala;
 import br.com.lcsistemas.office.mundo.Trabalhador;
 import com.jme3.asset.AssetManager;
@@ -14,11 +15,15 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.control.BillboardControl;
 import com.jme3.scene.shape.Box;
+import java.time.Duration;
 
 /** Monta uma sala: piso, placa na porta e uma estação de trabalho por trabalhador. */
 public final class MontadorSala {
 
     private static final float LARGURA = 6f;
+    /** A placa não pode ficar mais larga que a sala, senão invade as vizinhas. */
+    private static final int MAXIMO_DA_PLACA = 24;
+    private static final Duration VALIDADE_DO_BALAO = Duration.ofMinutes(3);
     private static final float ESPACO_ENTRE_SALAS = 7.5f;
     private static final int SALAS_POR_FILA = 4;
     private static final int ESTACOES_POR_FILA = 3;
@@ -58,7 +63,7 @@ public final class MontadorSala {
 
             Node boneco = BonecoCapsula.criar(assetManager, trabalhador);
             boneco.setLocalTranslation(0, 0, 0.9f);
-            if (trabalhador.fala() != null && trabalhador.fala().texto() != null) {
+            if (deveMostrarBalao(trabalhador, sala)) {
                 Node balao = BalaoFala.criar(assetManager, trabalhador.fala());
                 if (posicao % 2 == 1) {
                     balao.move(0, 0.75f, 0);
@@ -92,12 +97,27 @@ public final class MontadorSala {
         return chao;
     }
 
+    /**
+     * Balão só para quem falou há pouco. Sem isto, todo trabalhador que já passou pela sala
+     * continua exibindo a última fala, e seis balões de relatório antigo se empilham por
+     * cima uns dos outros — foi o que a primeira captura com dados reais mostrou.
+     * A referência de tempo é o último evento da sala, não o relógio, para que uma sala
+     * parada continue mostrando a fala que a deixou naquele estado.
+     */
+    private static boolean deveMostrarBalao(Trabalhador trabalhador, Sala sala) {
+        Fala fala = trabalhador.fala();
+        return fala != null
+                && fala.texto() != null
+                && sala.ultimoEvento() != null
+                && !fala.expirou(sala.ultimoEvento(), VALIDADE_DO_BALAO);
+    }
+
     private static Node placa(AssetManager assetManager, Sala sala) {
         BitmapFont fonte = assetManager.loadFont("Interface/Fonts/Default.fnt");
         BitmapText texto = new BitmapText(fonte);
-        texto.setSize(0.3f);
+        texto.setSize(0.26f);
         texto.setColor(new ColorRGBA(0.95f, 0.95f, 1f, 1f));
-        texto.setText(sala.titulo());
+        texto.setText(encurtar(BalaoFala.semMarcacao(sala.titulo())));
         texto.setLocalTranslation(-texto.getLineWidth() / 2f, 0, 0);
 
         Node suporte = new Node("placa");
@@ -105,5 +125,14 @@ public final class MontadorSala {
         suporte.setLocalTranslation(new Vector3f(0, 3.8f, -LARGURA / 2f));
         suporte.addControl(new BillboardControl());
         return suporte;
+    }
+
+    private static String encurtar(String titulo) {
+        if (titulo == null || titulo.isBlank()) {
+            return "(sem titulo)";
+        }
+        return titulo.length() <= MAXIMO_DA_PLACA
+                ? titulo
+                : titulo.substring(0, MAXIMO_DA_PLACA - 1) + "…";
     }
 }

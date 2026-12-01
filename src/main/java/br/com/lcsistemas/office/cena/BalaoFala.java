@@ -18,12 +18,31 @@ import java.util.List;
 /** Balão branco para fala real, cinza para papo de ambiente. */
 public final class BalaoFala {
 
-    private static final float LARGURA = 2.4f;
-    private static final float ALTURA = 0.95f;
-    private static final int COLUNAS = 20;
+    private static final float LARGURA = 1.9f;
+    private static final float ALTURA = 0.8f;
+    private static final int COLUNAS = 17;
     private static final int MAX_LINHAS = 3;
 
     private BalaoFala() {
+    }
+
+    /**
+     * O texto vem do transcript em Markdown. Na cena ele é lido de relance, a dois metros
+     * de distância: marcação crua ({@code **negrito**}, {@code ## título}, crase) só rouba
+     * espaço e polui. O painel lateral continua mostrando o texto como veio.
+     */
+    static String semMarcacao(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        return texto
+                .replace("```", " ")
+                .replace("**", "")
+                .replace("`", "")
+                .replaceAll("(?m)^\\s*#{1,6}\\s*", "")
+                .replaceAll("(?m)^\\s*[-*]\\s+", "")
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     public static Node criar(AssetManager assetManager, Fala fala) {
@@ -40,11 +59,11 @@ public final class BalaoFala {
 
         BitmapFont fonte = assetManager.loadFont("Interface/Fonts/Default.fnt");
         BitmapText texto = new BitmapText(fonte);
-        texto.setSize(0.22f);
+        texto.setSize(0.19f);
         texto.setColor(fala.tipo() == TipoFala.REAL
                 ? ColorRGBA.Black
                 : new ColorRGBA(0.95f, 0.95f, 0.95f, 1f));
-        String bruto = fala.texto() == null ? "" : fala.texto();
+        String bruto = semMarcacao(fala.texto());
         String conteudo = fala.tipo() == TipoFala.REAL ? bruto : "~ " + bruto;
         texto.setText(quebrar(conteudo));
         texto.setQueueBucket(Bucket.Transparent);

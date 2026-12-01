@@ -55,3 +55,27 @@ Tarefa 8: completa (4 testes de CicloLeitura, 93 no total, leitor/mundo >90% lin
 Tarefa 9: completa (17 modelos .glb + TERCEIROS.md + cena 3D verificada por captura em docs/capturas/fase1-sala.png)
   Desvios/correcoes visuais na inspecao da captura: fundo do BalaoFala movido para Bucket.Opaque para eliminar
   Z-rejection do BitmapText; quebra de linha manual no balao; grade 3x2 por sala (teto 6 estacoes) e placa a y=3.8f.
+Tarefa 10: completa (94 testes, cobertura atendida) - FASE 1 CONCLUIDA
+  Terminada aqui depois que os creditos do Antigravity acabaram. Ele deixou o teste em
+  vermelho com a intencao certa, e a implementacao faltando:
+  - linha type=user que so traz tool_result nao e pedido novo. Medido nos transcripts reais:
+    13.216 de 14.150 linhas type=user (93%) sao retorno de ferramenta. Sem isso o boneco
+    voltava a ESPERANDO o tempo todo e o balao enchia de saida de comando.
+  Acrescentado: captura de conferencia na AplicacaoEscritorio (-Dlcoffice.captura=...),
+  que grava so o quadro renderizado pelo jME. Foi ela que revelou os problemas abaixo.
+  Legibilidade corrigida apos a 1a captura com dados reais (nada disso aparece em teste):
+  - placa da sala virava faixa gigante atravessando salas vizinhas (titulo sem limite de
+    largura); agora corta em 24 caracteres e perde a marcacao markdown;
+  - todo trabalhador mostrava balao, inclusive quem falou ha horas: seis balcoes de
+    relatorio antigo empilhados. Agora so quem falou nos ultimos 3 minutos (referencia e
+    o ultimo evento da sala, nao o relogio);
+  - markdown cru no balao (**negrito**, ## titulo, crase) saneado so na cena; o painel
+    lateral continua mostrando o texto como veio;
+  - camera reenquadrada para o andar inteiro e painel de estatisticas do jME desligado.
+  Verificado com a janela aberta sobre os dados reais: 6 salas, 119 quadros por segundo,
+  painel lateral mostrando a atividade e o historico corretos. Captura em
+  docs/capturas/fase1-legivel1.png.
+  Polimento que fica para a fase 3 (nao e defeito, e acabamento):
+  - placa de sala da fila da frente passa visualmente por cima do piso da fila de tras;
+  - nomes de cracha se sobrepoem quando a sala tem muitos subagentes;
+  - painel lateral cobre a sala mais a direita quando esta aberto.
